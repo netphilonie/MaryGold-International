@@ -37,7 +37,7 @@ if (form && status) {
     const payload = Object.fromEntries(new FormData(form).entries());
     button.disabled = true;
     button.textContent = 'Sending application…';
-    showStatus('loading', 'Sending your application securely. Please wait.');
+    showStatus('loading', 'Sending your application. Please wait.');
 
     try {
       const response = await fetch('/api/applications', {
