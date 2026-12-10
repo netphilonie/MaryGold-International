@@ -1,7 +1,6 @@
 // Login pages: drop down status bar, shake, and lockout countdown.
 // The real login needs a backend (phase 2). When the server exists, set API_URL below.
 const API_URL = '';   // later, for example: 'https://your-server.com/api/login'
-const DEMO = false;  // Enable only in a local development copy to test the bar, shake and lockout.
 
 const role = document.querySelector('main.login').classList[1];   // student, parent or staff
 const form = document.getElementById('login-form');
@@ -15,7 +14,6 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mobile = matchMedia('(max-width: 600px)');
 const vv = window.visualViewport;                // the part of the screen the user can actually see
 const LOCK_KEY = 'mg-lock-' + role;
-const wait = ms => new Promise(r => setTimeout(r, ms));
 const fmt = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 
 /* Show or hide password */
@@ -111,15 +109,7 @@ function tickLock(until, announce) {
 try { const u = Number(localStorage.getItem(LOCK_KEY)); if (u > Date.now()) tickLock(u, false); } catch (e) {}
 
 /* Talking to the server. Returns {status: ok | invalid | locked | server | offline}. A network failure throws. */
-let demoFails = 0;
 async function requestLogin(id, password) {
-  if (DEMO) {                                     // fake server: type "offline" as the ID to test a network failure
-    await wait(700);
-    if (id.toLowerCase() === 'offline') throw new Error('network');
-    demoFails++;
-    if (demoFails >= 6) { demoFails = 0; return { status: 'locked', retryAfter: 30 }; }
-    return { status: 'invalid' };
-  }
   if (!API_URL) return { status: 'offline' };     // no server yet
   const r = await fetch(API_URL, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
