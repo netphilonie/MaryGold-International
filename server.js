@@ -1,28 +1,25 @@
-const express = require('express');
-const rateLimit = require('express-rate-limit');
-const Database = require('better-sqlite3');
+const { createServer } = require('node:http');
+const { DatabaseSync } = require('node:sqlite');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const app = express();
+const appDir = path.resolve(__dirname);
 const port = Number(process.env.PORT) || 3000;
 const host = process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
-const privateDir = path.resolve(process.env.ADMISSIONS_DATA_DIR || path.join(__dirname, 'private'));
-const projectDir = path.resolve(__dirname);
+const dataDir = path.resolve(process.env.ADMISSIONS_DATA_DIR || path.join(appDir, 'private'));
 
 if (process.env.NODE_ENV === 'production') {
-  const insidePublicProject = privateDir === projectDir || privateDir.startsWith(projectDir + path.sep);
-  if (!process.env.ADMISSIONS_DATA_DIR || insidePublicProject) {
+  const dataIsPublic = dataDir === appDir || dataDir.startsWith(appDir + path.sep);
+  if (!process.env.ADMISSIONS_DATA_DIR || dataIsPublic) {
     throw new Error('Set ADMISSIONS_DATA_DIR to a private persistent directory outside the website files before production use.');
   }
 }
 
-fs.mkdirSync(privateDir, { recursive: true });
-const db = new Database(path.join(privateDir, 'admissions.sqlite'));
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
+fs.mkdirSync(dataDir, { recursive: true });
+const db = new DatabaseSync(path.join(dataDir, 'admissions.sqlite'));
 db.exec(`
+  PRAGMA journal_mode = WAL;
   CREATE TABLE IF NOT EXISTS applications (
     id TEXT PRIMARY KEY,
     reference TEXT NOT NULL UNIQUE,
@@ -37,29 +34,71 @@ db.exec(`
   )
 `);
 
-app.disable('x-powered-by');
-app.use(express.json({ limit: '20kb' }));
-
-// Keep the database directory unreachable through the public static website.
-app.use('/private', (_req, res) => res.sendStatus(404));
-
-const applicationLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 5,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: { error: 'Too many applications were sent from this connection. Please try again later.' }
-});
-
 const allowedLevels = new Set(['Crèche', 'Primary', 'Secondary']);
 const allowedTypes = new Set(['Day', 'Boarding']);
+const mimeTypes = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon'
+};
+const recentSubmissions = new Map();
 const clean = value => typeof value === 'string' ? value.trim() : '';
 
-app.post('/api/applications', applicationLimiter, (req, res) => {
-  const body = req.body || {};
+function sendJson(res, status, body) {
+  const bytes = Buffer.from(JSON.stringify(body));
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': bytes.length,
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff'
+  });
+  res.end(bytes);
+}
 
-  // Quietly accept bot traps without storing the submitted content.
-  if (clean(body.website)) return res.status(202).json({ received: true });
+function readJson(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', chunk => {
+      body += chunk;
+      if (Buffer.byteLength(body) > 20_000) {
+        reject(Object.assign(new Error('Request is too large.'), { status: 413 }));
+        req.destroy();
+      }
+    });
+    req.on('end', () => {
+      try { resolve(JSON.parse(body || '{}')); }
+      catch { reject(Object.assign(new Error('Please send a valid application form.'), { status: 400 })); }
+    });
+    req.on('error', reject);
+  });
+}
+
+function rateLimited(req) {
+  const now = Date.now();
+  const key = req.socket.remoteAddress || 'unknown';
+  const entries = (recentSubmissions.get(key) || []).filter(time => now - time < 15 * 60 * 1000);
+  if (entries.length >= 5) return true;
+  entries.push(now);
+  recentSubmissions.set(key, entries);
+  return false;
+}
+
+async function handleApplication(req, res) {
+  if (rateLimited(req)) {
+    return sendJson(res, 429, { error: 'Too many applications were sent from this connection. Please try again later.' });
+  }
+
+  let body;
+  try { body = await readJson(req); }
+  catch (error) { return sendJson(res, error.status || 400, { error: error.message }); }
+
+  if (clean(body.website)) return sendJson(res, 202, { received: true });
 
   const application = {
     parentName: clean(body.parentName),
@@ -69,16 +108,14 @@ app.post('/api/applications', applicationLimiter, (req, res) => {
     level: clean(body.level),
     schoolType: clean(body.schoolType)
   };
-
-  const errors = [];
-  if (!application.parentName || application.parentName.length > 100) errors.push('parentName');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(application.parentEmail) || application.parentEmail.length > 254) errors.push('parentEmail');
-  if (application.parentPhone.length < 7 || application.parentPhone.length > 30) errors.push('parentPhone');
-  if (!application.childName || application.childName.length > 100) errors.push('childName');
-  if (!allowedLevels.has(application.level)) errors.push('level');
-  if (!allowedTypes.has(application.schoolType)) errors.push('schoolType');
-
-  if (errors.length) return res.status(400).json({ error: 'Please check the highlighted fields.', fields: errors });
+  const fields = [];
+  if (!application.parentName || application.parentName.length > 100) fields.push('parentName');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(application.parentEmail) || application.parentEmail.length > 254) fields.push('parentEmail');
+  if (application.parentPhone.length < 7 || application.parentPhone.length > 30) fields.push('parentPhone');
+  if (!application.childName || application.childName.length > 100) fields.push('childName');
+  if (!allowedLevels.has(application.level)) fields.push('level');
+  if (!allowedTypes.has(application.schoolType)) fields.push('schoolType');
+  if (fields.length) return sendJson(res, 400, { error: 'Please check the highlighted fields.', fields });
 
   const id = crypto.randomUUID();
   const reference = `MG-${new Date().getUTCFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
@@ -93,22 +130,54 @@ app.post('/api/applications', applicationLimiter, (req, res) => {
     `).run({ id, reference, ...application, createdAt });
   } catch (error) {
     console.error('Could not save an admissions application:', error.message);
-    return res.status(500).json({ error: 'We could not save your application. Please try again or contact the school.' });
+    return sendJson(res, 500, { error: 'We could not save your application. Please try again or contact the school.' });
   }
 
-  return res.status(201).json({ received: true, reference });
-});
+  return sendJson(res, 201, { received: true, reference });
+}
 
-app.use(express.static(__dirname, { index: 'index.html', dotfiles: 'deny' }));
-
-app.use((error, _req, res, _next) => {
-  if (error instanceof SyntaxError && 'body' in error) {
-    return res.status(400).json({ error: 'Please send a valid application form.' });
+const server = createServer(async (req, res) => {
+  const requestUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  if (req.method === 'POST' && requestUrl.pathname === '/api/applications') {
+    return handleApplication(req, res);
   }
-  console.error('Request failed:', error.message);
-  return res.status(500).json({ error: 'Something went wrong. Please try again later.' });
+  if (requestUrl.pathname.startsWith('/api/')) {
+    return sendJson(res, 404, { error: 'This service is not available.' });
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return sendJson(res, 405, { error: 'Method not allowed.' });
+  }
+
+  let pathname;
+  try { pathname = decodeURIComponent(requestUrl.pathname); }
+  catch { return sendJson(res, 400, { error: 'Invalid path.' }); }
+  if (pathname === '/') pathname = '/index.html';
+  if (pathname.startsWith('/private/') || pathname.startsWith('/server.js')) {
+    res.writeHead(404).end();
+    return;
+  }
+
+  const filePath = path.resolve(appDir, `.${pathname}`);
+  if (!filePath.startsWith(appDir + path.sep) || !mimeTypes[path.extname(filePath).toLowerCase()]) {
+    res.writeHead(404).end();
+    return;
+  }
+
+  fs.readFile(filePath, (error, file) => {
+    if (error) {
+      res.writeHead(error.code === 'ENOENT' ? 404 : 500).end();
+      return;
+    }
+    res.writeHead(200, {
+      'Content-Type': mimeTypes[path.extname(filePath).toLowerCase()],
+      'Content-Length': file.length,
+      'X-Content-Type-Options': 'nosniff'
+    });
+    if (req.method === 'HEAD') return res.end();
+    res.end(file);
+  });
 });
 
-app.listen(port, host, () => {
+server.listen(port, host, () => {
   console.log(`MaryGold admissions prototype listening on http://${host}:${port}`);
 });
