@@ -7,6 +7,7 @@
   <link rel="icon" href="images/marygold-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="stylesheet.css">
   <link rel="stylesheet" href="pages.css">
+  <link rel="stylesheet" href="admissions.css">
 </head>
 <body>
   <header id="site-header" class="site-header"></header>
@@ -22,27 +23,30 @@
         <li><div><strong>Confirm your place</strong><span>Submit the documents and pay the fees to secure the place.</span></div></li>
       </ol>
       <div class="prose"><h2>Fees</h2><p>Fees depend on the class and on whether your child is a day pupil or a boarder. Please contact the school office for the current fee schedule.</p></div>
-      <div class="prose" style="margin-top:2rem"><h2>Send an enquiry</h2></div>
-      <form class="form" data-kind="enquiry" novalidate data-wa="Admission enquiry for Marygold International School">
+      <div class="prose" style="margin-top:2rem"><h2>Apply for admission</h2><p>Complete this form to send an application to the school. The school will contact you using the details below.</p></div>
+      <form class="form" id="application-form" novalidate>
         <div class="two">
-          <div><label for="pn">Parent or guardian name</label><input id="pn" name="parent" data-label="Parent or guardian" required></div>
-          <div><label for="ph">Phone number</label><input id="ph" name="phone" type="tel" data-label="Phone" required></div>
+          <div><label for="parent-name">Parent or guardian name</label><input id="parent-name" name="parentName" autocomplete="name" maxlength="100" required></div>
+          <div><label for="parent-email">Parent or guardian email</label><input id="parent-email" name="parentEmail" type="email" autocomplete="email" maxlength="254" required></div>
         </div>
-        <div><label for="cn">Child’s name</label><input id="cn" name="child" data-label="Child’s name" required></div>
+        <div><label for="parent-phone">Phone number</label><input id="parent-phone" name="parentPhone" type="tel" autocomplete="tel" maxlength="30" required></div>
+        <div><label for="child-name">Child’s name</label><input id="child-name" name="childName" maxlength="100" required></div>
         <div class="two">
-          <div><label for="cl">Class applying for</label>
-            <select id="cl" name="level" data-label="Class" required><option value="">Choose one</option><option>Crèche</option><option>Primary</option><option>Secondary</option></select></div>
-          <div><label for="ty">Day or boarding</label>
-            <select id="ty" name="type" data-label="Day or boarding" required><option value="">Choose one</option><option>Day</option><option>Boarding</option></select></div>
+          <div><label for="class-level">Class applying for</label>
+            <select id="class-level" name="level" required><option value="">Choose one</option><option>Crèche</option><option>Primary</option><option>Secondary</option></select></div>
+          <div><label for="school-type">Day or boarding</label>
+            <select id="school-type" name="schoolType" required><option value="">Choose one</option><option>Day</option><option>Boarding</option></select></div>
         </div>
-        <button class="btn btn-gold" type="submit">Send on WhatsApp</button>
-        <p class="note">This opens WhatsApp with your message ready to send to the school.</p>
-        <div class="status" role="status" aria-live="polite"></div>
+        <div class="application-trap" aria-hidden="true"><label for="website">Leave this field empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+        <button class="btn btn-gold" type="submit">Submit application</button>
+        <p class="note">Your application details are sent securely to the school. Do not include passwords or payment details.</p>
       </form>
+      <div id="application-status" class="application-status" role="status" aria-live="polite" hidden></div>
     </div></section>
   </main>
   <footer id="site-footer" class="site-footer"></footer>
   <script src="script.js"></script>
   <script src="pages.js"></script>
+  <script src="admissions.js"></script>
 </body>
 </html>
