@@ -7,11 +7,15 @@ const path = require('node:path');
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
-const host = process.env.HOST || '127.0.0.1';
-const privateDir = process.env.ADMISSIONS_DATA_DIR || path.join(__dirname, 'private');
+const host = process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
+const privateDir = path.resolve(process.env.ADMISSIONS_DATA_DIR || path.join(__dirname, 'private'));
+const projectDir = path.resolve(__dirname);
 
-if (process.env.NODE_ENV === 'production' && !process.env.ADMISSIONS_DATA_DIR) {
-  throw new Error('Set ADMISSIONS_DATA_DIR to a private persistent directory before production use.');
+if (process.env.NODE_ENV === 'production') {
+  const insidePublicProject = privateDir === projectDir || privateDir.startsWith(projectDir + path.sep);
+  if (!process.env.ADMISSIONS_DATA_DIR || insidePublicProject) {
+    throw new Error('Set ADMISSIONS_DATA_DIR to a private persistent directory outside the website files before production use.');
+  }
 }
 
 fs.mkdirSync(privateDir, { recursive: true });
