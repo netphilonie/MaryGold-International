@@ -9,7 +9,7 @@ if (form && status) {
     childName: 'Child’s name',
     level: 'Class applying for',
     schoolType: 'Day or boarding',
-    prototypeNotice: 'Prototype notice'
+    emailUpdates: 'Email update consent'
   };
 
   function showStatus(type, message) {
