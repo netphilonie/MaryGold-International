@@ -5,7 +5,8 @@ This adds a local Node.js API for the admissions page. It uses Node's built-in S
 ## Run it locally
 
 1. Install Node.js 22.5 or later.
-2. Copy `.env.example` to `.env`, then fill in the mail and admin settings below.\n3. In the project folder, run `npm start` (or `node --env-file=.env server.js`).
+2. Copy `.env.example` to `.env`. Email delivery stays off until you add a Resend key and sender address; status changes stay off until you set an admin token.
+3. In the project folder, run `npm start` (or `node --env-file=.env server.js`).
 4. Open `http://127.0.0.1:3000/admissions.html`.
 
 Applications are stored in `private/admissions.sqlite`, which is excluded from Git and blocked from the public website. The API accepts only a parent/guardian name, email and phone, child name, requested level, day/boarding choice, and a required consent to email updates. It does not accept photos, documents, passwords, or payment details.
@@ -22,3 +23,13 @@ This is a review prototype, not a production-ready school system. Use fake infor
 4. Restart the server. New applicants must check the email consent box to receive a receipt, weekly progress emails, and status-change emails. Older records are not emailed unless consent is collected separately.
 
 The server checks for due weekly updates hourly while it is running. If it is stopped, due updates wait until it starts again. A status can be changed with the protected `PATCH /api/applications/{reference}/status` endpoint using the admin bearer token; there is not yet an admin dashboard. Email messages include the application reference and status, not the child's name. If email settings are missing or a delivery fails, the application is still saved and the page reports that email was not sent.
+
+For a local status change, replace the sample reference and status below, then run this in PowerShell after setting the same admin token in the current shell:
+
+```powershell
+$headers = @{ Authorization = "Bearer $env:ADMIN_API_TOKEN" }
+$body = @{ status = "under_review" } | ConvertTo-Json
+Invoke-RestMethod -Method Patch -Uri "http://127.0.0.1:3000/api/applications/MG-2026-ABC123/status" -Headers $headers -ContentType "application/json" -Body $body
+```
+
+Allowed statuses are `received`, `under_review`, `assessment_scheduled`, `accepted`, and `declined`.
