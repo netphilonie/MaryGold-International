@@ -10,7 +10,8 @@ if (form && status) {
     parentPhone: 'Phone number',
     childName: 'Child’s name',
     level: 'Class applying for',
-    schoolType: 'Day or boarding'
+    schoolType: 'Day or boarding',
+    emailUpdates: 'Email update consent'
   };
 
   function showStatus(type, message) {
@@ -56,7 +57,12 @@ if (form && status) {
 
       form.reset();
       const receipt = result.reference ? ` Your reference number is ${result.reference}.` : '';
-      showStatus('success', `Your application has been received.${receipt} The school will contact you using the details you provided.`);
+      const emailNotice = result.emailSent
+        ? ' A confirmation email was sent; weekly and status updates are enabled.'
+        : result.emailConfigured
+          ? ' The application is saved, but the confirmation email could not be sent. Please contact the school office.'
+          : ' The application is saved, but email delivery is not configured yet.';
+      showStatus('success', `Your application has been received.${receipt}${emailNotice}`);
     } catch (error) {
       showStatus('error', error.message || 'We could not reach the school. Your application may not have been saved; please try again.');
     } finally {
