@@ -129,10 +129,13 @@ async function sendParentEmail(to, subject, text, idempotencyKey) {
   }
 }
 
-function emailText(status, reference) {
+function emailText(status, reference, kind = 'status') {
   const label = statusLabels[status];
-  if (status === 'received') {
+  if (kind === 'received') {
     return `Hello,\n\nWe have received your MaryGold International admissions application. Your reference number is ${reference}. We will send a weekly progress update and an email when the application status changes.\n\nPlease contact the school office if you have questions.\nMaryGold International`;
+  }
+  if (kind === 'weekly') {
+    return `Hello,\n\nThis is your weekly MaryGold International admissions progress update for application ${reference}. Its current status is: ${label}.\n\nPlease contact the school office if you have questions.\nMaryGold International`;
   }
   return `Hello,\n\nThe status of the MaryGold International admissions application with reference ${reference} has changed to: ${label}.\n\nPlease contact the school office for any next steps or questions.\nMaryGold International`;
 }
@@ -246,7 +249,7 @@ async function sendDueWeeklyUpdates() {
       const sent = await sendParentEmail(
         application.parent_email,
         'Weekly MaryGold admissions progress update',
-        emailText(application.status, application.reference),
+        emailText(application.status, application.reference, 'weekly'),
         `weekly/${application.reference}/${sentAt.slice(0, 10)}`
       );
       if (sent) db.prepare('UPDATE applications SET last_weekly_email_at = ? WHERE id = ?').run(sentAt, application.id);
