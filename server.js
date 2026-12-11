@@ -159,7 +159,7 @@ async function handleApplication(req, res) {
   };
   const fields = [];
   if (!application.parentName || application.parentName.length > 100) fields.push('parentName');
-  if (!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(application.parentEmail) || application.parentEmail.length > 254) fields.push('parentEmail');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(application.parentEmail) || application.parentEmail.length > 254) fields.push('parentEmail');
   if (application.parentPhone.length < 7 || application.parentPhone.length > 30) fields.push('parentPhone');
   if (!application.childName || application.childName.length > 100) fields.push('childName');
   if (!allowedLevels.has(application.level)) fields.push('level');
