@@ -4,7 +4,7 @@
   "private": true,
   "description": "Marygold International School website and phase one admissions API",
   "scripts": {
-    "start": "node server.js"
+    "start": "node --env-file=.env server.js"
   },
   "engines": {
     "node": ">=22.5"
