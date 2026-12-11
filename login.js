@@ -1,7 +1,7 @@
 // Login pages: drop down status bar, shake, and lockout countdown.
 // The real login needs a backend (phase 2). When the server exists, set API_URL below.
 const API_URL = '';   // later, for example: 'https://your-server.com/api/login'
-const DEMO = true;   // true = fake server on YOUR laptop to test the bar, shake and lockout. Keep false when live.
+const DEMO = true;   // fake responses for front-end practice; never authenticates a user
 
 const role = document.querySelector('main.login').classList[1];   // student, parent or staff
 const form = document.getElementById('login-form');
@@ -110,10 +110,10 @@ function tickLock(until, announce) {
 }
 try { const u = Number(localStorage.getItem(LOCK_KEY)); if (u > Date.now()) tickLock(u, false); } catch (e) {}
 
-/* Talking to the server. Returns {status: ok | invalid | locked | server | offline}. A network failure throws. */
+/* Demo mode simulates invalid, offline and lockout states. It never accepts credentials. */
 let demoFails = 0;
 async function requestLogin(id, password) {
-  if (DEMO) {                                     // fake server: type "offline" as the ID to test a network failure
+  if (DEMO) {
     await wait(700);
     if (id.toLowerCase() === 'offline') throw new Error('network');
     demoFails++;
