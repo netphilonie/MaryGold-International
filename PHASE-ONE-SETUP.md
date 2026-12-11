@@ -17,7 +17,7 @@ This is a review prototype, not a production-ready school system. Use fake infor
 
 ## Parent email updates
 
-1. Create a Resend account and API key. Verify a sending domain you control, then use an address on that domain for `EMAIL_FROM`.
+1. An adult (18+) account owner must create the Resend account and API key. Verify a sending domain they control, then use an address on that domain for `EMAIL_FROM`.
 2. Put the API key and sender address in your local `.env` file. Keep that file private; it is ignored by Git.
 3. Set `ADMIN_API_TOKEN` to a long random secret. The admin token is required for status changes.
 4. Restart the server. New applicants must check the email consent box to receive a receipt, weekly progress emails, and status-change emails. Older records are not emailed unless consent is collected separately.
