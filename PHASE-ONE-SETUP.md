@@ -24,9 +24,10 @@ This is a review prototype, not a production-ready school system. Use fake infor
 
 The server checks for due weekly updates hourly while it is running. If it is stopped, due updates wait until it starts again. A status can be changed with the protected `PATCH /api/applications/{reference}/status` endpoint using the admin bearer token; there is not yet an admin dashboard. Email messages include the application reference and status, not the child's name. If email settings are missing or a delivery fails, the application is still saved and the page reports that email was not sent.
 
-For a local status change, replace the sample reference and status below, then run this in PowerShell after setting the same admin token in the current shell:
+For a local status change, enter the same admin token you saved in `.env`, then run this in PowerShell. Replace the sample reference and status as needed:
 
 ```powershell
+$env:ADMIN_API_TOKEN = Read-Host "Enter ADMIN_API_TOKEN"
 $headers = @{ Authorization = "Bearer $env:ADMIN_API_TOKEN" }
 $body = @{ status = "under_review" } | ConvertTo-Json
 Invoke-RestMethod -Method Patch -Uri "http://127.0.0.1:3000/api/applications/MG-2026-ABC123/status" -Headers $headers -ContentType "application/json" -Body $body
