@@ -159,7 +159,7 @@ async function handleApplication(req, res) {
   };
   const fields = [];
   if (!application.parentName || application.parentName.length > 100) fields.push('parentName');
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(application.parentEmail) || application.parentEmail.length > 254) fields.push('parentEmail');
+  if (!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(application.parentEmail) || application.parentEmail.length > 254) fields.push('parentEmail');
   if (application.parentPhone.length < 7 || application.parentPhone.length > 30) fields.push('parentPhone');
   if (!application.childName || application.childName.length > 100) fields.push('childName');
   if (!allowedLevels.has(application.level)) fields.push('level');
@@ -194,7 +194,7 @@ async function handleApplication(req, res) {
 
 function adminAuthorized(req) {
   const expected = process.env.ADMIN_API_TOKEN || '';
-  const supplied = (req.headers.authorization || '').replace(/^Bearer\\s+/i, '');
+  const supplied = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!expected || !supplied) return false;
   const expectedBytes = Buffer.from(expected);
   const suppliedBytes = Buffer.from(supplied);
@@ -204,7 +204,7 @@ function adminAuthorized(req) {
 async function handleStatusUpdate(req, res, reference) {
   if (!process.env.ADMIN_API_TOKEN) return sendJson(res, 503, { error: 'Status updates are not configured on this server.' });
   if (!adminAuthorized(req)) return sendJson(res, 401, { error: 'Admin authorization is required.' });
-  if (!/^MG-\\d{4}-[A-F0-9]{6}$/.test(reference)) return sendJson(res, 400, { error: 'Invalid application reference.' });
+  if (!/^MG-\d{4}-[A-F0-9]{6}$/.test(reference)) return sendJson(res, 400, { error: 'Invalid application reference.' });
 
   let body;
   try { body = await readJson(req); }
@@ -267,7 +267,7 @@ const server = createServer(async (req, res) => {
   if (req.method === 'POST' && requestUrl.pathname === '/api/applications') {
     return handleApplication(req, res);
   }
-  const statusMatch = requestUrl.pathname.match(/^\\/api\\/applications\\/([^/]+)\\/status$/);
+  const statusMatch = requestUrl.pathname.match(/^\/api\/applications\/([^/]+)\/status$/);
   if (req.method === 'PATCH' && statusMatch) {
     return handleStatusUpdate(req, res, decodeURIComponent(statusMatch[1]));
   }
