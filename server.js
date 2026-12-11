@@ -177,7 +177,7 @@ async function handleApplication(req, res) {
         (id, reference, parent_name, parent_email, parent_phone, child_name, level, school_type, email_updates, last_weekly_email_at, created_at)
       VALUES
         (@id, @reference, @parentName, @parentEmail, @parentPhone, @childName, @level, @schoolType, 1, @createdAt, @createdAt)
-    `).run({ id, reference, ...application, createdAt });
+    `).run({ id, reference, parentName: application.parentName, parentEmail: application.parentEmail, parentPhone: application.parentPhone, childName: application.childName, level: application.level, schoolType: application.schoolType, createdAt });
   } catch (error) {
     console.error('Could not save an admissions application:', error.message);
     return sendJson(res, 500, { error: 'We could not save your application. Please try again or contact the school.' });
