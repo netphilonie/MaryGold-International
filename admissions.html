@@ -37,9 +37,13 @@
           <div><label for="school-type">Day or boarding</label>
             <select id="school-type" name="schoolType" required><option value="">Choose one</option><option>Day</option><option>Boarding</option></select></div>
         </div>
+        <div class="email-consent">
+          <input id="email-updates" name="emailUpdates" type="checkbox" value="yes" required>
+          <label for="email-updates">I agree to receive a confirmation, weekly progress updates, and emails when my child’s application status changes.</label>
+        </div>
         <div class="application-trap" aria-hidden="true"><label for="website">Leave this field empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
         <button class="btn btn-gold" type="submit">Submit application</button>
-        <p class="note">The school will receive the information you submit. Do not include passwords or payment details.</p>
+        <p class="note">Email updates are sent to the parent or guardian email above. Do not include passwords or payment details.</p>
       </form>
       <div id="application-status" class="application-status" role="status" aria-live="polite" hidden></div>
     </div></section>
